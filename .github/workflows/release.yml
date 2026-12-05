@@ -23,26 +23,81 @@ jobs:
           fi
           test -f ./gradlew || (echo "Project files are missing. Upload euvio-1.0.0.zip to the repository root." && exit 1)
 
-      - name: Rename legacy About section to EUVIO
+      - name: Apply Euvio 1.0.1 branding and theme fixes
         shell: bash
         run: |
           python3 - <<'PY'
           from pathlib import Path
 
-          resources = [
-              Path("app/src/main/res/values/strings.xml"),
-              Path("app/src/main/res/values-es/strings.xml"),
-              Path("app/src/main/res/values-uk/strings.xml"),
-              Path("app/src/main/res/values-ru/strings.xml"),
-          ]
-          for path in resources:
-              if not path.is_file():
-                  raise SystemExit(f"String resource not found: {path}")
+          gradle = Path("app/build.gradle.kts")
+          source = gradle.read_text().replace('versionCode = 1', 'versionCode = 2').replace('versionName = "1.0.0"', 'versionName = "1.0.1"')
+          gradle.write_text(source)
+
+          for path in Path("app/src/main/res").glob("values*/strings.xml"):
               source = path.read_text()
-              if "SCREENX" not in source:
-                  raise SystemExit(f"Expected legacy SCREENX label not found: {path}")
               path.write_text(source.replace("SCREENX", "EUVIO"))
-              print(f"Updated About label: {path}")
+
+          activity = Path("app/src/main/java/com/euvio/app/MainActivity.kt")
+          source = activity.read_text()
+          old = '''                    when (themeMode) {
+                        "dark" -> Pair(true, false)
+                        "light" -> Pair(false, false)
+                        // Material You colors by default on Android 12+ (static M3 palette below that)
+                        else -> Pair(isSystemDark, true)
+                    }'''
+          new = '''                    when (themeMode) {
+                        "dark" -> Pair(true, false)
+                        "light" -> Pair(false, false)
+                        "dynamic" -> Pair(isSystemDark, Build.VERSION.SDK_INT >= Build.VERSION_CODES.S)
+                        "system" -> Pair(isSystemDark, false)
+                        else -> Pair(isSystemDark, false)
+                    }'''
+          if old not in source:
+              raise SystemExit("Expected theme selection block was not found")
+          activity.write_text(source.replace(old, new))
+
+          colors = Path("app/src/main/java/com/euvio/app/ui/theme/Color.kt")
+          source = colors.read_text()
+          start, end = source.index("// ---- Light"), source.index("// ---- Dark")
+          light = """// ---- Light: neutral monochrome palette -----------------------------------
+          val md_theme_light_primary = Color(0xFF303030)
+          val md_theme_light_onPrimary = Color(0xFFFFFFFF)
+          val md_theme_light_primaryContainer = Color(0xFFE5E5E5)
+          val md_theme_light_onPrimaryContainer = Color(0xFF202020)
+          val md_theme_light_secondary = Color(0xFF555555)
+          val md_theme_light_onSecondary = Color(0xFFFFFFFF)
+          val md_theme_light_secondaryContainer = Color(0xFFE8E8E8)
+          val md_theme_light_onSecondaryContainer = Color(0xFF252525)
+          val md_theme_light_tertiary = Color(0xFF666666)
+          val md_theme_light_onTertiary = Color(0xFFFFFFFF)
+          val md_theme_light_tertiaryContainer = Color(0xFFECECEC)
+          val md_theme_light_onTertiaryContainer = Color(0xFF292929)
+          val md_theme_light_error = Color(0xFFBA1A1A)
+          val md_theme_light_onError = Color(0xFFFFFFFF)
+          val md_theme_light_errorContainer = Color(0xFFFFDAD6)
+          val md_theme_light_onErrorContainer = Color(0xFF410002)
+          val md_theme_light_background = Color(0xFFF7F7F7)
+          val md_theme_light_onBackground = Color(0xFF191919)
+          val md_theme_light_surface = Color(0xFFF7F7F7)
+          val md_theme_light_onSurface = Color(0xFF191919)
+          val md_theme_light_surfaceVariant = Color(0xFFE5E5E5)
+          val md_theme_light_onSurfaceVariant = Color(0xFF454545)
+          val md_theme_light_outline = Color(0xFF777777)
+          val md_theme_light_outlineVariant = Color(0xFFC7C7C7)
+          val md_theme_light_inverseSurface = Color(0xFF303030)
+          val md_theme_light_inverseOnSurface = Color(0xFFF2F2F2)
+          val md_theme_light_inversePrimary = Color(0xFFD0D0D0)
+          val md_theme_light_surfaceTint = Color(0xFF303030)
+          val md_theme_light_surfaceDim = Color(0xFFDADADA)
+          val md_theme_light_surfaceBright = Color(0xFFF7F7F7)
+          val md_theme_light_surfaceContainerLowest = Color(0xFFFFFFFF)
+          val md_theme_light_surfaceContainerLow = Color(0xFFF2F2F2)
+          val md_theme_light_surfaceContainer = Color(0xFFEDEDED)
+          val md_theme_light_surfaceContainerHigh = Color(0xFFE7E7E7)
+          val md_theme_light_surfaceContainerHighest = Color(0xFFE1E1E1)
+          """
+          colors.write_text(source[:start] + light + "\\n" + source[end:])
+          print("Prepared Euvio 1.0.1 sources")
           PY
 
       - name: Patch missing Compose nestedScroll imports

@@ -101,6 +101,37 @@ jobs:
           val md_theme_light_surfaceContainerHighest = Color(0xFFE1E1E1)
           """
           colors.write_text(source[:start] + light + "\n" + source[end:])
+
+          # Make the static dark palette neutral as well. System mode uses this
+          # palette when Android is in dark mode; Dynamic remains OS wallpaper-based.
+          dark_values = {
+              "primary": "D0D0D0", "onPrimary": "303030",
+              "primaryContainer": "454545", "onPrimaryContainer": "F2F2F2",
+              "secondary": "C6C6C6", "onSecondary": "303030",
+              "secondaryContainer": "3B3B3B", "onSecondaryContainer": "E5E5E5",
+              "tertiary": "BDBDBD", "onTertiary": "303030",
+              "tertiaryContainer": "414141", "onTertiaryContainer": "EAEAEA",
+              "error": "FFB4AB", "onError": "690005",
+              "errorContainer": "93000A", "onErrorContainer": "FFDAD6",
+              "background": "121212", "onBackground": "E6E6E6",
+              "surface": "121212", "onSurface": "E6E6E6",
+              "surfaceVariant": "454545", "onSurfaceVariant": "C6C6C6",
+              "outline": "8A8A8A", "outlineVariant": "454545",
+              "inverseSurface": "E6E6E6", "inverseOnSurface": "303030",
+              "inversePrimary": "5A5A5A", "surfaceTint": "D0D0D0",
+              "surfaceDim": "121212", "surfaceBright": "3A3A3A",
+              "surfaceContainerLowest": "0D0D0D", "surfaceContainerLow": "1A1A1A",
+              "surfaceContainer": "1E1E1E", "surfaceContainerHigh": "282828",
+              "surfaceContainerHighest": "333333",
+          }
+          source = colors.read_text()
+          for name, value in dark_values.items():
+              pattern = rf"(val md_theme_dark_{name}\\s*=\\s*Color\\()0x[0-9A-Fa-f]{{8}}(\\))"
+              source, count = re.subn(pattern, rf"\\g<1>0xFF{value}\\g<2>", source)
+              if count != 1:
+                  raise SystemExit(f"Expected one dark color declaration for {name}, found {count}")
+          colors.write_text(source)
+
           print("Prepared Euvio 1.0.1 sources")
           PY
 

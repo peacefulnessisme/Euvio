@@ -35,10 +35,13 @@ jobs:
               Path("app/src/main/java/com/euvio/app/ui/screens/SettingsScreen.kt"),
           ]
           import_line = "import androidx.compose.ui.input.nestedscroll.nestedScroll"
+          incorrect_import = "import androidx.compose.ui.input.nestedScroll.nestedScroll"
           for path in files:
               if not path.is_file():
                   raise SystemExit(f"Expected Kotlin source file not found: {path}")
               source = path.read_text()
+              # Replace the incorrectly cased package from the uploaded archive.
+              source = source.replace(incorrect_import, import_line)
               if import_line not in source:
                   lines = source.splitlines()
                   package_index = next((i for i, line in enumerate(lines) if line.startswith("package ")), None)
@@ -46,7 +49,8 @@ jobs:
                       raise SystemExit(f"Package declaration not found in {path}")
                   lines.insert(package_index + 1, "")
                   lines.insert(package_index + 2, import_line)
-                  path.write_text("\n".join(lines) + "\n")
+                  source = "\n".join(lines) + "\n"
+              path.write_text(source)
               print(f"Verified nestedScroll import: {path}")
           PY
 

@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="euvio-play-store-icon-512.png" alt="Euvio" width="160" />
+<img src="euvio-icon-round.png" alt="Euvio" width="160" />
 
 # Euvio
 

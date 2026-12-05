@@ -46,22 +46,23 @@ jobs:
 
           activity = Path("app/src/main/java/com/euvio/app/MainActivity.kt")
           source = activity.read_text()
-          old = '''                    when (themeMode) {
-                        "dark" -> Pair(true, false)
-                        "light" -> Pair(false, false)
-                        // Material You colors by default on Android 12+ (static M3 palette below that)
-                        else -> Pair(isSystemDark, true)
-                    }'''
-          new = '''                    when (themeMode) {
-                        "dark" -> Pair(true, false)
-                        "light" -> Pair(false, false)
-                        "dynamic" -> Pair(isSystemDark, Build.VERSION.SDK_INT >= Build.VERSION_CODES.S)
-                        "system" -> Pair(isSystemDark, false)
-                        else -> Pair(isSystemDark, false)
-                    }'''
-          if old not in source:
+          import re
+          pattern = r'(?ms)^([ \\t]*)when \\(themeMode\\) \\{\\n.*?^\\1\\}'
+          match = re.search(pattern, source)
+          if not match:
               raise SystemExit("Expected theme selection block was not found")
-          activity.write_text(source.replace(old, new))
+          indent = match.group(1)
+          inner = indent + "    "
+          new_block = "\\n".join([
+              indent + "when (themeMode) {",
+              inner + '"dark" -> Pair(true, false)',
+              inner + '"light" -> Pair(false, false)',
+              inner + '"dynamic" -> Pair(isSystemDark, Build.VERSION.SDK_INT >= Build.VERSION_CODES.S)',
+              inner + '"system" -> Pair(isSystemDark, false)',
+              inner + 'else -> Pair(isSystemDark, false)',
+              indent + "}"
+          ])
+          activity.write_text(source[:match.start()] + new_block + source[match.end():])
 
           colors = Path("app/src/main/java/com/euvio/app/ui/theme/Color.kt")
           source = colors.read_text()

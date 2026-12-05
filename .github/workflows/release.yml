@@ -96,7 +96,7 @@ jobs:
           val md_theme_light_surfaceContainerHigh = Color(0xFFE7E7E7)
           val md_theme_light_surfaceContainerHighest = Color(0xFFE1E1E1)
           """
-          colors.write_text(source[:start] + light + "\\n" + source[end:])
+          colors.write_text(source[:start] + light + "\n" + source[end:])
           print("Prepared Euvio 1.0.1 sources")
           PY
 

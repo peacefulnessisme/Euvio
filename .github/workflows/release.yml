@@ -33,7 +33,11 @@ jobs:
       - name: Install Android SDK packages
         run: |
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses || true
-          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platform-tools" "platforms;android-37" "build-tools;36.0.0"
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "platform-tools" "platforms;android-37.0" "build-tools;37.0.0"
+          # AGP resolves compileSdk = 37 as android-37; SDK Manager currently
+          # installs the API 37.0 platform directory as android-37.0.
+          test -d "$ANDROID_HOME/platforms/android-37.0"
+          ln -sfn android-37.0 "$ANDROID_HOME/platforms/android-37"
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
@@ -52,7 +56,7 @@ jobs:
           test -n "$KEY_PASSWORD" || (echo "Missing RELEASE_KEY_PASSWORD secret" && exit 1)
           printf '%s' "$KEYSTORE_BASE64" | base64 --decode > release.jks
           cat > key.properties <<EOF
-          storeFile=release.jks
+          storeFile=$GITHUB_WORKSPACE/release.jks
           storePassword=$STORE_PASSWORD
           keyAlias=$KEY_ALIAS
           keyPassword=$KEY_PASSWORD
@@ -62,6 +66,13 @@ jobs:
         run: |
           chmod +x ./gradlew
           ./gradlew --no-daemon clean :app:assembleRelease
+
+      - name: Verify signed APK
+        shell: bash
+        run: |
+          APK="$(find app/build/outputs/apk/release -maxdepth 1 -name '*.apk' -print -quit)"
+          test -n "$APK" || (echo "Release APK was not generated" && exit 1)
+          "$ANDROID_HOME/build-tools/37.0.0/apksigner" verify --verbose "$APK"
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4

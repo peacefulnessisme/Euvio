@@ -2,7 +2,6 @@ name: Android Release APK
 
 on:
   push:
-    branches: [main]
     tags: ["v*"]
   workflow_dispatch:
 
@@ -23,6 +22,28 @@ jobs:
             cp -a /tmp/euvio-source/euvio/. .
           fi
           test -f ./gradlew || (echo "Project files are missing. Upload euvio-1.0.0.zip to the repository root." && exit 1)
+
+      - name: Rename legacy About section to EUVIO
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+
+          resources = [
+              Path("app/src/main/res/values/strings.xml"),
+              Path("app/src/main/res/values-es/strings.xml"),
+              Path("app/src/main/res/values-uk/strings.xml"),
+              Path("app/src/main/res/values-ru/strings.xml"),
+          ]
+          for path in resources:
+              if not path.is_file():
+                  raise SystemExit(f"String resource not found: {path}")
+              source = path.read_text()
+              if "SCREENX" not in source:
+                  raise SystemExit(f"Expected legacy SCREENX label not found: {path}")
+              path.write_text(source.replace("SCREENX", "EUVIO"))
+              print(f"Updated About label: {path}")
+          PY
 
       - name: Patch missing Compose nestedScroll imports
         shell: bash

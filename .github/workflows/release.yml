@@ -9,7 +9,7 @@ on:
       release_tag:
         description: "Version tag to publish (for example v1.0.1)"
         required: true
-        default: "v1.0.1"
+        default: "v1.0.2"
         type: string
 
 permissions:
@@ -37,7 +37,7 @@ jobs:
           from pathlib import Path
 
           gradle = Path("app/build.gradle.kts")
-          source = gradle.read_text().replace('versionCode = 1', 'versionCode = 2').replace('versionName = "1.0.0"', 'versionName = "1.0.1"')
+          source = gradle.read_text().replace('versionCode = 1', 'versionCode = 2').replace('versionName = "1.0.0"', 'versionName = "1.0.2"')
           gradle.write_text(source)
 
           for path in Path("app/src/main/res").glob("values*/strings.xml"):
@@ -47,22 +47,22 @@ jobs:
           activity = Path("app/src/main/java/com/euvio/app/MainActivity.kt")
           source = activity.read_text()
           import re
-          pattern = r'(?ms)^([ \t]*)when \(themeMode\) \{\n.*?^\1\}'
+          pattern = r'(?ms)^([ \t]*)val \(darkTheme, dynamicColor\) = remember\(themeMode, isSystemDark\) \{\n.*?^\1\}'
           match = re.search(pattern, source)
           if not match:
-              raise SystemExit("Expected theme selection block was not found")
+              raise SystemExit("Expected theme selection expression was not found")
           indent = match.group(1)
           inner = indent + "    "
           new_block = "\n".join([
-              indent + "when (themeMode) {",
-              inner + '"dark" -> Pair(true, false)',
-              inner + '"light" -> Pair(false, false)',
-              inner + '"dynamic" -> Pair(isSystemDark, Build.VERSION.SDK_INT >= Build.VERSION_CODES.S)',
-              inner + '"system" -> Pair(isSystemDark, false)',
-              inner + 'else -> Pair(isSystemDark, false)',
-              indent + "}"
+              indent + 'val normalizedThemeMode = themeMode.trim().lowercase()',
+              indent + 'val darkTheme = when (normalizedThemeMode) {',
+              inner + '"dark" -> true',
+              inner + '"light" -> false',
+              inner + '"system", "dynamic" -> isSystemDark',
+              inner + 'else -> isSystemDark',
+              indent + '}',
+              indent + 'val dynamicColor = normalizedThemeMode == "dynamic" && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S'
           ])
-          activity.write_text(source[:match.start()] + new_block + source[match.end():])
 
           colors = Path("app/src/main/java/com/euvio/app/ui/theme/Color.kt")
           source = colors.read_text()
@@ -208,6 +208,6 @@ jobs:
           elif [[ "$GITHUB_REF" == refs/tags/v* ]]; then
             TAG="$GITHUB_REF_NAME"
           else
-            TAG="v1.0.1"
+            TAG="v1.0.2"
           fi
           gh release create "$TAG" "$APK" --target "$GITHUB_SHA" --title "Euvio $TAG" --generate-notes

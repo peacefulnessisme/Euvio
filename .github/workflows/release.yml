@@ -47,13 +47,13 @@ jobs:
           activity = Path("app/src/main/java/com/euvio/app/MainActivity.kt")
           source = activity.read_text()
           import re
-          pattern = r'(?ms)^([ \\t]*)when \\(themeMode\\) \\{\\n.*?^\\1\\}'
+          pattern = r'(?ms)^([ \t]*)when \(themeMode\) \{\n.*?^\1\}'
           match = re.search(pattern, source)
           if not match:
               raise SystemExit("Expected theme selection block was not found")
           indent = match.group(1)
           inner = indent + "    "
-          new_block = "\\n".join([
+          new_block = "\n".join([
               indent + "when (themeMode) {",
               inner + '"dark" -> Pair(true, false)',
               inner + '"light" -> Pair(false, false)',

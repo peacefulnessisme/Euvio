@@ -43,19 +43,22 @@ jobs:
           pattern = r'(?ms)^([ \t]*)val \(darkTheme, dynamicColor\) = remember\(themeMode, isSystemDark\) \{\n.*?^\1\}'
           match = re.search(pattern, source)
           if not match:
-              raise SystemExit("Expected theme selection expression was not found")
+              raise SystemExit("Expected theme selection block was not found")
           indent = match.group(1)
           inner = indent + "    "
           new_block = "\n".join([
               indent + 'val normalizedThemeMode = themeMode.trim().lowercase()',
-              indent + 'val darkTheme = when (normalizedThemeMode) {',
-              inner + '"dark" -> true',
-              inner + '"light" -> false',
-              inner + '"system", "dynamic" -> isSystemDark',
-              inner + 'else -> isSystemDark',
-              indent + '}',
-              indent + 'val dynamicColor = normalizedThemeMode == "dynamic" && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S'
+              indent + 'val (darkTheme, dynamicColor) = remember(normalizedThemeMode, isSystemDark) {',
+              inner + 'when (normalizedThemeMode) {',
+              inner + '    "dark" -> Pair(true, false)',
+              inner + '    "light" -> Pair(false, false)',
+              inner + '    "system" -> Pair(isSystemDark, false)',
+              inner + '    "dynamic" -> Pair(isSystemDark, Build.VERSION.SDK_INT >= Build.VERSION_CODES.S)',
+              inner + '    else -> Pair(isSystemDark, false)',
+              inner + '}',
+              indent + '}'
           ])
+          activity.write_text(source[:match.start()] + new_block + source[match.end():])
 
           colors = Path("app/src/main/java/com/euvio/app/ui/theme/Color.kt")
           source = colors.read_text()

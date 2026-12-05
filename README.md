@@ -1,8 +1,14 @@
+<div align="center">
+
+<img src="store/euvio-play-store-icon-512.png" alt="Euvio" width="160" />
+
 # Euvio
 
 Screen recorder for Android with a Material 3 interface, stealth recording, and **Show taps** (white touch circles) through Shizuku.
 
 `v1.0.0` · package `com.euvio.app` · Android 8.0+ (API 26+)
+
+</div>
 
 ## Features
 - Screen recording with MediaProjection, plus a stealth mode over wireless ADB

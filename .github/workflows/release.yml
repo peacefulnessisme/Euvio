@@ -126,8 +126,9 @@ jobs:
           }
           source = colors.read_text()
           for name, value in dark_values.items():
-              pattern = rf"(val md_theme_dark_{name}\\s*=\\s*Color\\()0x[0-9A-Fa-f]{{8}}(\\))"
-              source, count = re.subn(pattern, rf"\\g<1>0xFF{value}\\g<2>", source)
+              pattern = r"(val md_theme_dark_" + re.escape(name) + r"\\s*=\\s*Color\\()0x[0-9A-Fa-f]{8}(\\))"
+              replacement = r"\\g<1>0xFF" + value + r"\\g<2>"
+              source, count = re.subn(pattern, replacement, source)
               if count != 1:
                   raise SystemExit(f"Expected one dark color declaration for {name}, found {count}")
           colors.write_text(source)
